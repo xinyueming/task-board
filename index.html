@@ -1408,7 +1408,15 @@ html[data-theme="dark"] .ai-ic { background: rgba(139,92,246,0.22); color: #B49C
         <span class="ai-ic">✨</span>
         <span class="ai-txt">
           <b>AI 任务周报</b>
-          <small>基于当前任务，生成本周任务汇报</small>
+          <small>按任务分类统计，生成本期汇报</small>
+        </span>
+        <span class="chev">›</span>
+      </button>
+      <button class="ai-card" id="aiAnnualBtn">
+        <span class="ai-ic">🏆</span>
+        <span class="ai-txt">
+          <b>AI 年终总结</b>
+          <small>汇总全年任务，生成年度总结</small>
         </span>
         <span class="chev">›</span>
       </button>
@@ -3824,9 +3832,8 @@ function inRange(iso, start, end) {
   return t >= start && t <= end;
 }
 // 返回 { counts, list } —— list 为命中区间的任务（用于明细导出/AI 汇报）
-function computeStats() {
-  const startVal = document.getElementById('statsStart').value;
-  const endVal = document.getElementById('statsEnd').value;
+// 纯函数版本：由调用方传入区间（年终总结等需要自定义区间）
+function computeStatsRange(startVal, endVal) {
   const start = startVal ? new Date(startVal + 'T00:00:00+08:00') : new Date(0);
   const end = endVal ? new Date(endVal + 'T23:59:59+08:00') : new Date();
   const counts = { pending: 0, processing: 0, completed: 0, cancelled: 0 };
@@ -3846,6 +3853,110 @@ function computeStats() {
     }
   });
   return { startVal, endVal, start, end, counts, list };
+}
+function computeStats() {
+  return computeStatsRange(
+    document.getElementById('statsStart').value,
+    document.getElementById('statsEnd').value
+  );
+}
+
+// ---- AI 汇报用的聚合数据（全部在本地算好，模型只负责写解读） ----
+// 按任务分类汇总
+function computeCategoryStats(list) {
+  const map = {};
+  list.forEach(t => {
+    const name = (t.category || '').trim() || '未分类';
+    if (!map[name]) map[name] = { category: name, total: 0, pending: 0, processing: 0, completed: 0, cancelled: 0 };
+    const o = map[name];
+    o.total++;
+    if (o.hasOwnProperty(t.status)) o[t.status]++;
+  });
+  return Object.keys(map).map(k => {
+    const o = map[k];
+    o.rate = o.total ? Math.round((o.completed / o.total) * 100) : 0;
+    return o;
+  }).sort((a, b) => b.total - a.total);
+}
+// 优先级分布
+function computePriorityStats(list) {
+  const out = { P0: 0, P1: 0, P2: 0, P3: 0 };
+  list.forEach(t => {
+    const p = t.priority || 'P2';
+    if (out.hasOwnProperty(p)) out[p]++;
+  });
+  return out;
+}
+// 趋势：区间不超过 31 天时按天，否则按月
+function computeTrendBuckets(startVal, endVal) {
+  const start = startVal ? new Date(startVal + 'T00:00:00+08:00') : new Date(0);
+  const end = endVal ? new Date(endVal + 'T23:59:59+08:00') : new Date();
+  if (isNaN(start.getTime()) || isNaN(end.getTime())) return { unit: 'day', points: [] };
+
+  const points = [];
+  // 按日期字符串取整日，避免 end 的 23:59:59 造成多算一天
+  const parseDay = (s) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || ''));
+    return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
+  };
+  const startDay = parseDay(startVal);
+  const endDay = parseDay(endVal);
+  const daySpan = (startDay && endDay)
+    ? Math.round((endDay - startDay) / 86400000) + 1
+    : Math.round((end - start) / 86400000) + 1;
+
+  if (daySpan <= 31) {
+    const map = {};
+    const day = startDay
+      ? new Date(startDay.getFullYear(), startDay.getMonth(), startDay.getDate())
+      : new Date(start.getFullYear(), start.getMonth(), start.getDate());
+    for (let i = 0; i < daySpan; i++) {
+      const key = day.getFullYear() + '-' + String(day.getMonth() + 1).padStart(2, '0') + '-' + String(day.getDate()).padStart(2, '0');
+      map[key] = points.length;
+      points.push({ label: (day.getMonth() + 1) + '/' + day.getDate(), created: 0, completed: 0 });
+      day.setDate(day.getDate() + 1);
+    }
+    const keyOf = (iso) => {
+      if (!iso) return '';
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return '';
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    };
+    tasks.forEach(t => {
+      const ck = keyOf(t.createdAt);
+      if (map.hasOwnProperty(ck)) points[map[ck]].created++;
+      if (t.status === 'completed') {
+        const dk = keyOf(pickTime(t, 'completedAt'));
+        if (map.hasOwnProperty(dk)) points[map[dk]].completed++;
+      }
+    });
+    return { unit: 'day', points };
+  }
+
+  // 按月分桶
+  const idx = {};
+  const cur = new Date(start.getFullYear(), start.getMonth(), 1);
+  while (cur <= end) {
+    const key = cur.getFullYear() + '-' + (cur.getMonth() + 1);
+    idx[key] = points.length;
+    points.push({ label: cur.getFullYear() + '-' + String(cur.getMonth() + 1).padStart(2, '0'), created: 0, completed: 0 });
+    cur.setMonth(cur.getMonth() + 1);
+  }
+  const keyOfY = (iso) => {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    return d.getFullYear() + '-' + (d.getMonth() + 1);
+  };
+  tasks.forEach(t => {
+    const ck = keyOfY(t.createdAt);
+    if (idx.hasOwnProperty(ck)) points[idx[ck]].created++;
+    if (t.status === 'completed') {
+      const dk = keyOfY(pickTime(t, 'completedAt'));
+      if (idx.hasOwnProperty(dk)) points[idx[dk]].completed++;
+    }
+  });
+  return { unit: 'month', points };
 }
 
 // ---- 单条 KPI 计算辅助 ----
@@ -4340,7 +4451,20 @@ function collectReportData() {
   return computeStats();
 }
 
-// ---- 点击「AI 整理汇报」：写入数据并在新标签页打开 report.html ----
+// 周报 / 年报共用的附加统计（分类、优先级、趋势）
+function attachReportStats(data) {
+  return {
+    startVal: data.startVal,
+    endVal: data.endVal,
+    counts: data.counts,
+    list: data.list,
+    categoryStats: computeCategoryStats(data.list),
+    priorityStats: computePriorityStats(data.list),
+    trend: computeTrendBuckets(data.startVal, data.endVal)
+  };
+}
+
+// ---- 点击「AI 任务周报」：写入数据并在新标签页打开 report.html ----
 function onAiReportClick() {
   if (!getAiKey()) {
     alert('请先配置 DeepSeek API Key（右上角「⚙️ AI 设置」）');
@@ -4352,12 +4476,69 @@ function onAiReportClick() {
     alert('当前统计区间内没有任务，无法生成汇报。请调整查询周期。');
     return;
   }
+  const payload = Object.assign({
+    uid: (currentUser && currentUser.id) ? currentUser.id : 'anonymous',
+    mode: 'weekly',
+    ts: Date.now()
+  }, attachReportStats(data));
+  try {
+    localStorage.setItem(REPORT_PAYLOAD_KEY, JSON.stringify(payload));
+  } catch (e) {
+    alert('写入任务数据失败：' + e.message);
+    return;
+  }
+  const w = window.open('report.html', '_blank');
+  if (!w) alert('新标签页被浏览器拦截，请允许本站弹出窗口后重试。');
+}
+
+// ---- 年终总结：按自然年聚合（可切换的年份全部预先算好） ----
+function computeAnnualYear(year) {
+  const startVal = year + '-01-01';
+  const endVal = year + '-12-31';
+  const base = computeStatsRange(startVal, endVal);
+  const s = new Date(startVal + 'T00:00:00+08:00');
+  const e = new Date(endVal + 'T23:59:59+08:00');
+  return Object.assign({
+    year: year,
+    annual: {
+      created: _countCreated(s, e),
+      completed: _countCompleted(s, e),
+      cancelled: _countCancelled(s, e),
+      avgHours: _avgHours(s, e),
+      onTimeRate: _onTimeRate(s, e)
+    }
+  }, attachReportStats(base));
+}
+
+function availableReportYears() {
+  const set = {};
+  tasks.forEach(t => {
+    [t.createdAt, t.completedAt, t.cancelledAt].forEach(iso => {
+      if (!iso) return;
+      const d = new Date(iso);
+      if (!isNaN(d.getTime())) set[d.getFullYear()] = true;
+    });
+  });
+  set[new Date().getFullYear()] = true;
+  return Object.keys(set).map(Number).sort((a, b) => b - a);
+}
+
+// ---- 点击「AI 年终总结」 ----
+function onAiAnnualClick() {
+  if (!getAiKey()) {
+    alert('请先配置 DeepSeek API Key（右上角「⚙️ AI 设置」）');
+    openAiSettings();
+    return;
+  }
+  const years = availableReportYears();
+  const yearData = {};
+  years.forEach(y => { yearData[String(y)] = computeAnnualYear(y); });
   const payload = {
     uid: (currentUser && currentUser.id) ? currentUser.id : 'anonymous',
-    startVal: data.startVal,
-    endVal: data.endVal,
-    counts: data.counts,
-    list: data.list,
+    mode: 'annual',
+    year: new Date().getFullYear(),
+    years: years,
+    yearData: yearData,
     ts: Date.now()
   };
   try {
@@ -4507,6 +4688,8 @@ function setupEventListeners() {
   document.getElementById('aiTestBtn').addEventListener('click', testAiConnection);
   document.getElementById('aiClearBtn').addEventListener('click', clearAiKey);
   document.getElementById('aiReportBtn').addEventListener('click', onAiReportClick);
+  const aiAnnualBtn = document.getElementById('aiAnnualBtn');
+  if (aiAnnualBtn) aiAnnualBtn.addEventListener('click', onAiAnnualClick);
   // 任务表单（新建 / 编辑 双模式）
   document.getElementById('btnNewTask').addEventListener('click', () => openTaskForm('create'));
   document.getElementById('confirmTaskForm').addEventListener('click', submitTaskForm);

@@ -3,153 +3,265 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script>try{document.documentElement.setAttribute('data-theme', (localStorage.getItem('kanban_theme') === 'dark') ? 'dark' : 'light');}catch(e){document.documentElement.setAttribute('data-theme','light');}</script>
 <title>AI 工作汇报</title>
 <style>
+/* ============================================================
+   AI 工作汇报 · 与主界面一致的设计 Token（浅色默认 / 深色同构派生）
+   主题读取 localStorage.kanban_theme（与 index.html 同一 key）
+   ============================================================ */
+:root {
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px;
+  --sp-5: 24px; --sp-6: 32px;
+  --r-ctl: 8px; --r-card: 12px; --r-lg: 14px;
+  --t: 0.15s ease;
+  --font: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+html[data-theme="light"] {
+  --bg: #F5F7FB;
+  --surface: #FFFFFF;
+  --surface-2: #FAFBFD;
+  --card: #FFFFFF;
+  --bd: #E5E7EB;
+  --bd-soft: #EEF1F5;
+  --text: #172033;
+  --text-2: #667085;
+  --text-3: #98A2B3;
+  --primary: #4F6BED;
+  --primary-weak: #EEF1FE;
+  --on-primary: #FFFFFF;
+  --field: #FFFFFF;
+  --field-bd: #E5E7EB;
+  --hover: #F2F4F8;
+  --shadow-sm: 0 1px 2px rgba(16,24,40,0.05);
+  --shadow: 0 2px 8px rgba(16,24,40,0.06);
+  --shadow-lg: 0 12px 32px rgba(16,24,40,0.12);
+  --st-pending: #4F6BED;
+  --st-processing: #E59A2F;
+  --st-completed: #35A66F;
+  --st-cancelled: #9AA4B2;
+  --danger: #E5484D;
+  --danger-weak: #FDECEC;
+  --scroll: #D6DBE3;
+}
+html[data-theme="dark"] {
+  --bg: #0E1116;
+  --surface: #14181F;
+  --surface-2: #171C24;
+  --card: #1A1F29;
+  --bd: #262C38;
+  --bd-soft: #202632;
+  --text: #E7E9EE;
+  --text-2: #9BA3B0;
+  --text-3: #6C7684;
+  --primary: #7C93FF;
+  --primary-weak: rgba(124,147,255,0.14);
+  --on-primary: #0B0E13;
+  --field: #1A1F29;
+  --field-bd: #2A3140;
+  --hover: #212836;
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.3);
+  --shadow: 0 2px 10px rgba(0,0,0,0.34);
+  --shadow-lg: 0 14px 38px rgba(0,0,0,0.5);
+  --st-pending: #7C93FF;
+  --st-processing: #E0A549;
+  --st-completed: #48B87E;
+  --st-cancelled: #6C7684;
+  --danger: #E5767D;
+  --danger-weak: rgba(229,118,125,0.14);
+  --scroll: #333B4A;
+}
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 body {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
-  background: linear-gradient(135deg, #0f0c29 0%, #1a1a3e 40%, #16213e 100%);
-  min-height: 100vh; color: #e0e0e0;
+  font-family: var(--font);
+  background: var(--bg);
+  min-height: 100vh; color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  font-size: 14px; line-height: 1.5;
+  transition: background-color var(--t), color var(--t);
 }
 ::-webkit-scrollbar { width: 8px; height: 8px; }
-::-webkit-scrollbar-track { background: rgba(255,255,255,0.04); }
-::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 4px; }
-::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.25); }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--scroll); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-3); }
+button, input, select, textarea { font-family: inherit; font-size: inherit; }
 
 .page { max-width: 1080px; margin: 0 auto; padding: 24px 24px 48px; }
 
 /* 顶部栏 */
 .topbar {
-  display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
-  padding: 14px 20px; margin-bottom: 20px;
-  background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
-  border-radius: 12px;
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 12px 16px; margin-bottom: 16px;
+  background: var(--surface); border: 1px solid var(--bd);
+  border-radius: var(--r-card); box-shadow: var(--shadow-sm);
 }
 .btn-back, .btn-regen {
-  padding: 8px 16px; border-radius: 8px; font-size: 13px; cursor: pointer; transition: all 0.2s;
+  height: 32px; padding: 0 14px; border-radius: var(--r-ctl);
+  font-size: 12.5px; cursor: pointer; transition: all var(--t);
 }
-.btn-back { border: 1px solid rgba(255,255,255,0.15); background: transparent; color: rgba(255,255,255,0.75); }
-.btn-back:hover { background: rgba(255,255,255,0.08); }
-.btn-regen { border: 1px solid rgba(102,126,234,0.5); background: rgba(102,126,234,0.12); color: #9aa8f0; }
-.btn-regen:hover { background: rgba(102,126,234,0.25); }
-.btn-regen:disabled { opacity: 0.45; cursor: not-allowed; }
-.topbar .title { font-size: 16px; font-weight: 600; color: #e8e8e8; }
-.topbar .range { font-size: 13px; color: rgba(255,255,255,0.45); margin-left: auto; }
+.btn-back { border: 1px solid var(--bd); background: var(--surface); color: var(--text-2); }
+.btn-back:hover { background: var(--hover); color: var(--text); }
+.btn-regen { border: 1px solid var(--primary); background: var(--primary-weak); color: var(--primary); font-weight: 600; }
+.btn-regen:hover { filter: brightness(0.97); }
+.btn-regen:disabled { opacity: .45; cursor: not-allowed; }
+.topbar .title { font-size: 15px; font-weight: 650; color: var(--text); }
+.topbar .range { font-size: 12.5px; color: var(--text-3); margin-left: auto; }
+.year-sel {
+  height: 32px; padding: 0 8px; border: 1px solid var(--field-bd); border-radius: var(--r-ctl);
+  background: var(--field); color: var(--text-2); font-size: 12.5px; cursor: pointer;
+}
 
 /* 汇报正文 */
 .report-doc {
-  background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.08);
-  border-radius: 14px; padding: 40px 44px; margin-bottom: 20px; color: #e0e0e0;
+  background: var(--surface); border: 1px solid var(--bd);
+  border-radius: var(--r-card); padding: 32px 36px; margin-bottom: 16px;
+  box-shadow: var(--shadow-sm); color: var(--text);
 }
 .report-doc h1 {
-  font-size: 24px; font-weight: 700; margin-bottom: 26px; padding-bottom: 16px;
-  border-bottom: 1px solid rgba(255,255,255,0.1);
-  background: linear-gradient(135deg, #667eea, #764ba2);
-  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  font-size: 24px; font-weight: 700; color: var(--text);
+  margin-bottom: 22px; padding-bottom: 14px; border-bottom: 1px solid var(--bd-soft);
 }
-.report-section { margin-bottom: 26px; }
+.report-section { margin-bottom: 24px; }
 .report-section h2 {
-  font-size: 16px; font-weight: 600; color: #a9b6ff; margin-bottom: 12px;
+  font-size: 15px; font-weight: 650; color: var(--text); margin-bottom: 10px;
   display: flex; align-items: center; gap: 8px;
 }
 .report-section h2::before {
-  content: ''; width: 4px; height: 16px; border-radius: 2px;
-  background: linear-gradient(180deg, #667eea, #764ba2);
+  content: ''; width: 4px; height: 15px; border-radius: 2px; background: var(--primary);
 }
-.report-section p { font-size: 14px; line-height: 1.85; color: #cfcfd8; text-align: justify; }
-.report-section ul { list-style: none; padding: 0; }
+.report-section p { font-size: 13.5px; line-height: 1.85; color: var(--text-2); text-align: justify; }
+.report-section ul, .report-section ol { list-style: none; padding: 0; }
 .report-section li {
-  font-size: 14px; line-height: 1.85; color: #cfcfd8; padding-left: 20px;
-  position: relative; margin-bottom: 8px; text-align: justify;
+  font-size: 13.5px; line-height: 1.8; color: var(--text-2);
+  padding-left: 18px; position: relative; margin-bottom: 6px; text-align: justify;
 }
-.report-section li::before { content: '•'; position: absolute; left: 4px; color: #7c8cf0; font-weight: 700; }
-.placeholder { color: rgba(255,255,255,0.3); font-size: 14px; text-align: center; padding: 60px 0; }
+.report-section ul > li::before {
+  content: ''; position: absolute; left: 5px; top: 10px;
+  width: 5px; height: 5px; border-radius: 50%; background: var(--primary);
+}
+.report-section ol { counter-reset: rep-ol; }
+.report-section ol > li { counter-increment: rep-ol; }
+.report-section ol > li::before {
+  content: counter(rep-ol); position: absolute; left: 0; top: 3px;
+  width: 16px; height: 16px; border-radius: 50%;
+  background: var(--primary); color: var(--on-primary);
+  font-size: 10.5px; font-weight: 700; line-height: 16px; text-align: center;
+}
+.placeholder { color: var(--text-3); font-size: 13.5px; text-align: center; padding: 60px 0; }
 
-.loading { display: flex; align-items: center; gap: 10px; color: rgba(255,255,255,0.5); font-size: 13px; }
+.loading { display: flex; align-items: center; gap: 10px; color: var(--text-3); font-size: 13px; }
 .spinner {
-  width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.15);
-  border-top-color: #7c8cf0; border-radius: 50%; animation: spin 0.8s linear infinite;
+  width: 14px; height: 14px; border: 2px solid var(--bd);
+  border-top-color: var(--primary); border-radius: 50%; animation: spin 0.8s linear infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
-.err-text { color: #ff8080; }
+.err-text { color: var(--danger); }
+
+/* ---- 分类统计：表格 + 条形图 ---- */
+.cat-table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-bottom: 14px; }
+.cat-table th {
+  text-align: left; font-size: 11.5px; font-weight: 650; color: var(--text-3);
+  background: var(--surface-2); padding: 8px 10px; border-bottom: 1px solid var(--bd);
+  white-space: nowrap;
+}
+.cat-table td { padding: 8px 10px; border-bottom: 1px solid var(--bd-soft); color: var(--text); }
+.cat-table tbody tr:last-child td { border-bottom: none; }
+.cat-bars { display: flex; flex-direction: column; gap: 8px; margin-top: 2px; }
+.cat-bar-row { display: flex; align-items: center; gap: 10px; font-size: 12.5px; }
+.cat-bar-name {
+  width: 88px; flex: none; text-align: right; color: var(--text-2);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.cat-bar-track { flex: 1; height: 14px; background: var(--hover); border-radius: 7px; overflow: hidden; }
+.cat-bar-fill { display: block; height: 100%; border-radius: 7px; background: var(--primary); transition: width .3s ease; }
+.cat-bar-val { width: 104px; flex: none; color: var(--text-3); font-size: 12px; font-variant-numeric: tabular-nums; }
+.cat-notes { margin-top: 12px; }
 
 /* 对话窗口 */
 .chat-box {
-  background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.08);
-  border-radius: 14px; overflow: hidden; margin-bottom: 20px;
+  background: var(--surface); border: 1px solid var(--bd);
+  border-radius: var(--r-card); overflow: hidden; margin-bottom: 16px; box-shadow: var(--shadow-sm);
 }
 .chat-header {
-  padding: 14px 20px; font-size: 14px; font-weight: 600; color: #a9b6ff;
-  background: rgba(255,255,255,0.03); border-bottom: 1px solid rgba(255,255,255,0.06);
+  padding: 12px 16px; font-size: 13px; font-weight: 650; color: var(--text);
+  background: var(--surface-2); border-bottom: 1px solid var(--bd-soft);
   display: flex; align-items: center; gap: 8px;
 }
-.chat-header .hint { font-size: 12px; font-weight: 400; color: rgba(255,255,255,0.35); }
-.chat-log { max-height: 340px; overflow-y: auto; padding: 16px 20px; }
+.chat-header .hint { font-size: 11.5px; font-weight: 400; color: var(--text-3); }
+.chat-log { max-height: 340px; overflow-y: auto; padding: 14px 16px; }
 .chat-log:empty { display: none; }
-.chat-msg { margin-bottom: 14px; display: flex; gap: 10px; }
+.chat-msg { margin-bottom: 12px; display: flex; gap: 10px; }
 .chat-msg .who {
-  flex: none; width: 30px; height: 30px; border-radius: 50%; font-size: 13px;
+  flex: none; width: 28px; height: 28px; border-radius: 50%; font-size: 12px;
   display: flex; align-items: center; justify-content: center;
 }
-.chat-msg.user .who { background: rgba(102,126,234,0.25); color: #9aa8f0; }
-.chat-msg.ai .who { background: rgba(219,39,119,0.22); color: #f0a0c8; }
+.chat-msg.user .who { background: var(--primary-weak); color: var(--primary); }
+.chat-msg.ai .who { background: var(--hover); color: var(--text-2); }
 .chat-msg .bubble {
-  flex: 1; font-size: 13.5px; line-height: 1.7; color: #cfcfd8;
-  background: rgba(255,255,255,0.04); border-radius: 10px; padding: 10px 14px;
-  white-space: pre-wrap; word-break: break-word;
+  flex: 1; font-size: 13px; line-height: 1.7; color: var(--text-2);
+  background: var(--surface-2); border: 1px solid var(--bd-soft);
+  border-radius: 10px; padding: 9px 13px; white-space: pre-wrap; word-break: break-word;
 }
-.chat-msg.user .bubble { background: rgba(102,126,234,0.12); color: #dfe3ff; }
-.chat-input-row { display: flex; gap: 10px; padding: 14px 20px; border-top: 1px solid rgba(255,255,255,0.06); }
+.chat-msg.user .bubble { background: var(--primary-weak); border-color: transparent; color: var(--text); }
+.chat-input-row { display: flex; gap: 10px; padding: 12px 16px; border-top: 1px solid var(--bd-soft); }
 .chat-input-row textarea {
-  flex: 1; min-height: 52px; max-height: 140px; resize: vertical;
-  padding: 12px 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.1);
-  background: rgba(255,255,255,0.06); color: #fff; font-size: 14px; outline: none;
+  flex: 1; min-height: 50px; max-height: 140px; resize: vertical;
+  padding: 11px 13px; border-radius: var(--r-ctl); border: 1px solid var(--field-bd);
+  background: var(--field); color: var(--text); font-size: 13px; outline: none;
   font-family: inherit; line-height: 1.5;
 }
-.chat-input-row textarea:focus { border-color: #667eea; box-shadow: 0 0 0 3px rgba(102,126,234,0.2); }
-.chat-input-row textarea::placeholder { color: rgba(255,255,255,0.25); }
+.chat-input-row textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-weak); }
+.chat-input-row textarea::placeholder { color: var(--text-3); }
 .btn-send {
-  flex: none; padding: 0 26px; border: none; border-radius: 10px;
-  background: linear-gradient(135deg, #667eea, #764ba2); color: #fff;
-  font-size: 14px; font-weight: 600; cursor: pointer; transition: transform 0.2s;
+  flex: none; height: 36px; padding: 0 22px; border: none; border-radius: var(--r-ctl);
+  background: var(--primary); color: var(--on-primary);
+  font-size: 13px; font-weight: 600; cursor: pointer; transition: filter var(--t);
 }
-.btn-send:hover:not(:disabled) { transform: translateY(-1px); }
-.btn-send:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-send:hover:not(:disabled) { filter: brightness(1.06); }
+.btn-send:disabled { opacity: 0.45; cursor: not-allowed; }
 
 /* 导出栏 */
 .actions {
-  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
-  padding: 16px 20px; background: rgba(255,255,255,0.04);
-  border: 1px solid rgba(255,255,255,0.08); border-radius: 12px;
-  position: sticky; bottom: 16px; backdrop-filter: blur(12px);
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 12px 16px; background: var(--surface);
+  border: 1px solid var(--bd); border-radius: var(--r-card);
+  position: sticky; bottom: 16px; box-shadow: var(--shadow-lg); z-index: 10;
 }
-.actions .label { font-size: 13px; color: rgba(255,255,255,0.45); }
+.actions .label { font-size: 12.5px; color: var(--text-3); }
+.actions .spacer { flex: 1; }
 .btn-export {
-  padding: 9px 20px; border: 1px solid rgba(255,255,255,0.15); border-radius: 8px;
-  background: rgba(255,255,255,0.05); color: #e0e0e0; font-size: 13px; font-weight: 500;
-  cursor: pointer; transition: all 0.2s;
+  height: 32px; padding: 0 14px; border: 1px solid var(--bd); border-radius: var(--r-ctl);
+  background: var(--surface); color: var(--text-2); font-size: 12.5px; font-weight: 500;
+  cursor: pointer; transition: all var(--t);
 }
-.btn-export:hover:not(:disabled) { background: rgba(102,126,234,0.2); border-color: rgba(102,126,234,0.5); }
+.btn-export:hover:not(:disabled) { background: var(--hover); color: var(--text); }
 .btn-export:disabled { opacity: 0.4; cursor: not-allowed; }
+.btn-ppt { background: var(--primary); border-color: var(--primary); color: var(--on-primary); font-weight: 600; }
+.btn-ppt:hover:not(:disabled) { filter: brightness(1.06); color: var(--on-primary); }
+.select-ctl {
+  height: 32px; padding: 0 8px; border: 1px solid var(--field-bd); border-radius: var(--r-ctl);
+  background: var(--field); color: var(--text-2); font-size: 12.5px; cursor: pointer;
+}
 
 /* 打印样式（高清打印版） */
 @media print {
-  body { background: #fff !important; }
+  body { background: #fff !important; color: #000 !important; }
   .topbar, .chat-box, .actions { display: none !important; }
   .page { max-width: none !important; padding: 0 !important; }
   .report-doc {
     background: #fff !important; border: none !important; border-radius: 0 !important;
-    padding: 0 !important; color: #000 !important; margin: 0 !important;
+    padding: 0 !important; box-shadow: none !important; color: #000 !important;
   }
-  .report-doc h1 {
-    -webkit-text-fill-color: #1a1a3e !important; color: #1a1a3e !important;
-    background: none !important; border-bottom: 2px solid #333 !important;
-  }
+  .report-doc h1 { color: #172033 !important; border-bottom: 2px solid #333 !important; }
   .report-section h2 { color: #333 !important; }
   .report-section h2::before { background: #333 !important; }
   .report-section p, .report-section li { color: #000 !important; }
-  .report-section li::before { color: #333 !important; }
+  .report-section li::before { background: #666 !important; }
+  .cat-table th { background: #f2f2f2 !important; color: #333 !important; }
+  .cat-table td { color: #000 !important; }
+  .cat-bar-fill { background: #4F6BED !important; }
 }
+
 </style>
 </head>
 <body>
@@ -157,7 +269,8 @@ body {
 
   <div class="topbar">
     <button class="btn-back" id="backBtn">← 返回看板</button>
-    <span class="title">📄 AI 工作汇报</span>
+    <span class="title" id="reportTitle">📄 AI 工作汇报</span>
+    <select class="year-sel" id="yearSel" style="display:none" title="切换统计年份"></select>
     <span class="range" id="rangeInfo"></span>
     <button class="btn-regen" id="regenBtn">重新生成</button>
   </div>
@@ -184,7 +297,14 @@ body {
     <button class="btn-export" id="exportWordBtn" disabled>📘 Word</button>
     <button class="btn-export" id="exportPdfBtn" disabled>📕 PDF</button>
     <button class="btn-export" id="exportPrintBtn" disabled>🖨 高清打印版</button>
-    <button class="btn-export" id="exportPptBtn" disabled>📙 PPT</button>
+    <span class="spacer"></span>
+    <label class="label" for="pptTheme">PPT 模板：</label>
+    <select class="select-ctl" id="pptTheme">
+      <option value="business">浅色商务</option>
+      <option value="tech">深色科技</option>
+      <option value="warm">暖色渐变</option>
+    </select>
+    <button class="btn-export btn-ppt" id="exportPptBtn" disabled>📙 导出 PPT</button>
   </div>
 
 </div>
@@ -210,14 +330,40 @@ const REPORT_SYSTEM_PROMPT = [
   '2. 突出成果与进展，尽量量化（完成数量、完成率、关键指标）',
   '3. 客观说明问题与风险，对已取消任务归纳原因',
   '4. 给出切实可行的下阶段计划建议',
-  '5. 严格只输出以下 JSON 结构，不要输出任何多余文字或代码块标记：',
-  '{"标题":"","概述":"","完成情况":[""],"重点进展":[""],"问题与风险":[""],"下阶段计划":[""]}'
+  '5. 数据中已经给出准确的「按任务分类统计」「优先级分布」「趋势」，请直接引用这些数字，不要编造',
+  '6. 「分类解读」对每个出现过的任务分类各写一句简洁的解读',
+  '7. 「图表洞察」为四张图表各写一句不超过 30 字的洞察结论',
+  '8. 严格只输出以下 JSON 结构，不要输出任何多余文字或代码块标记：',
+  '{"标题":"","概述":"","完成情况":[""],"重点进展":[""],"问题与风险":[""],"下阶段计划":[""],"分类解读":{"分类名":"一句话解读"},"图表洞察":{"状态分布":"","分类分布":"","趋势":"","优先级":""}}'
 ].join('\n');
 
-let payload = null;      // { uid, startVal, endVal, counts, list, model }
+const ANNUAL_SYSTEM_PROMPT = [
+  '你是一名专业的职场助理，擅长撰写结构清晰、重点突出的年度工作总结，可直接用于年终汇报。',
+  '',
+  '要求：',
+  '1. 语言正式、简洁，用第三人称陈述，避免口语化表达',
+  '2. 覆盖全年：突出年度成果与关键数字（年度新增、完成、取消、完成率、平均处理时长、按时完成率）',
+  '3. 结合「按任务分类统计」说明各分类的产出与重点；「分类解读」对每个出现过的任务分类各写一句解读',
+  '4. 结合趋势数据总结全年的节奏与变化',
+  '5. 客观说明不足与改进方向，给出下一年度的具体计划',
+  '6. 数据中已经给出的准确数字请直接引用，不要编造',
+  '7. 「图表洞察」为四张图表各写一句不超过 30 字的洞察结论',
+  '8. 严格只输出以下 JSON 结构，不要输出任何多余文字或代码块标记：',
+  '{"标题":"","年度概述":"","年度亮点":[""],"主要成果":[""],"问题与不足":[""],"明年计划":[""],"分类解读":{"分类名":"一句话解读"},"图表洞察":{"状态分布":"","分类分布":"","趋势":"","优先级":""}}'
+].join('\n');
+
+let payload = null;      // 当前展示的数据（含 mode）
+let allYearData = null;  // 年报：所有年份的预计算数据
 let reportData = null;   // 最近一次规范化的汇报内容
 let conversation = [];   // 多轮对话消息（用于继续调整）
 let busy = false;
+
+function reportMode() {
+  return (payload && payload.mode === 'annual') ? 'annual' : 'weekly';
+}
+function systemPromptFor() {
+  return reportMode() === 'annual' ? ANNUAL_SYSTEM_PROMPT : REPORT_SYSTEM_PROMPT;
+}
 
 // ---- 工具 ----
 function escHtml(s) {
@@ -245,6 +391,46 @@ function getAiModel() {
   try { return localStorage.getItem('ds_model_' + payload.uid) || 'deepseek-flash'; } catch (e) { return 'deepseek-flash'; }
 }
 
+// ---- 分类统计（表格 + 条形图，数字来自本地计算，不依赖模型） ----
+function categoryTableHtml(stats) {
+  const head = ['分类', '总数', '待处理', '处理中', '已完成', '已取消', '完成率']
+    .map(x => '<th>' + escHtml(x) + '</th>').join('');
+  const rows = stats.map(s => '<tr>'
+    + '<td>' + escHtml(s.category) + '</td>'
+    + '<td>' + s.total + '</td>'
+    + '<td>' + s.pending + '</td>'
+    + '<td>' + s.processing + '</td>'
+    + '<td>' + s.completed + '</td>'
+    + '<td>' + s.cancelled + '</td>'
+    + '<td>' + s.rate + '%</td>'
+    + '</tr>').join('');
+  return '<table class="cat-table"><thead><tr>' + head + '</tr></thead><tbody>' + rows + '</tbody></table>';
+}
+function categoryBarHtml(stats) {
+  const max = Math.max.apply(null, stats.map(s => s.total)) || 1;
+  return stats.map(s => {
+    const w = Math.max(2, Math.round((s.total / max) * 100));
+    return '<div class="cat-bar-row">'
+      + '<span class="cat-bar-name" title="' + escHtml(s.category) + '">' + escHtml(s.category) + '</span>'
+      + '<span class="cat-bar-track"><span class="cat-bar-fill" style="width:' + w + '%"></span></span>'
+      + '<span class="cat-bar-val">' + s.total + ' 项 · ' + s.rate + '%</span>'
+      + '</div>';
+  }).join('');
+}
+function renderCategorySection() {
+  const stats = (payload && payload.categoryStats) || [];
+  if (!stats.length) return '';
+  const notes = (reportData && reportData.categoryNotes) || [];
+  const notesHtml = notes.length
+    ? '<ul class="cat-notes">' + notes.map(n =>
+        '<li><b>' + escHtml(n.category) + '</b>：' + escHtml(n.note) + '</li>').join('') + '</ul>'
+    : '';
+  return '<div class="report-section"><h2>按分类统计</h2>'
+    + categoryTableHtml(stats)
+    + '<div class="cat-bars">' + categoryBarHtml(stats) + '</div>'
+    + notesHtml + '</div>';
+}
+
 // ---- 渲染汇报 ----
 function renderReport(r) {
   const sec = (title, items) => {
@@ -253,28 +439,83 @@ function renderReport(r) {
       + items.map(i => '<li>' + escHtml(i) + '</li>').join('') + '</ul></div>';
   };
   let html = '<h1>' + escHtml(r.title) + '</h1>';
-  if (r.summary) html += '<div class="report-section"><h2>概述</h2><p>' + escHtml(r.summary) + '</p></div>';
-  html += sec('完成情况', r.done);
-  html += sec('重点进展', r.progress);
-  html += sec('问题与风险', r.risks);
-  html += sec('下阶段计划', r.plan);
+  if (r.summary) {
+    html += '<div class="report-section"><h2>' + (r.mode === 'annual' ? '年度概述' : '概述')
+      + '</h2><p>' + escHtml(r.summary) + '</p></div>';
+  }
+  html += renderCategorySection();
+  (r.sections || []).forEach(s => {
+    if (s.key === 'plan') {
+      if (s.items && s.items.length) {
+        html += '<div class="report-section"><h2>' + escHtml(s.title) + '</h2><ol>'
+          + s.items.map(i => '<li>' + escHtml(i) + '</li>').join('') + '</ol></div>';
+      }
+      return;
+    }
+    html += sec(s.title, s.items);
+  });
   document.getElementById('reportDoc').innerHTML = html;
 }
 
 function normalizeReport(raw) {
+  const mode = reportMode();
   const arr = v => {
     if (Array.isArray(v)) return v.map(x => String(x)).filter(x => x.trim());
     if (typeof v === 'string' && v.trim()) return [v];
     return [];
   };
   const str = v => (v == null ? '' : String(v));
+
+  const notesRaw = raw['分类解读'];
+  const categoryNotes = [];
+  if (Array.isArray(notesRaw)) {
+    notesRaw.forEach(it => {
+      if (!it) return;
+      const c = str(it['分类'] || it.category).trim();
+      const n = str(it['解读'] || it.note || it.content).trim();
+      if (c || n) categoryNotes.push({ category: c, note: n });
+    });
+  } else if (notesRaw && typeof notesRaw === 'object') {
+    Object.keys(notesRaw).forEach(k => {
+      const n = str(notesRaw[k]).trim();
+      if (n) categoryNotes.push({ category: k, note: n });
+    });
+  }
+  const insRaw = raw['图表洞察'] || {};
+  const insights = {
+    status: str(insRaw['状态分布']).trim(),
+    category: str(insRaw['分类分布']).trim(),
+    trend: str(insRaw['趋势']).trim(),
+    priority: str(insRaw['优先级']).trim()
+  };
+
+  if (mode === 'annual') {
+    return {
+      mode: 'annual',
+      title: str(raw['标题'] || raw.title) || '年度工作总结',
+      summary: str(raw['年度概述'] || raw['概述'] || raw.summary),
+      sections: [
+        { key: 'highlights', title: '年度亮点', items: arr(raw['年度亮点'] || raw['完成情况']) },
+        { key: 'progress', title: '主要成果', items: arr(raw['主要成果'] || raw['重点进展']) },
+        { key: 'risks', title: '问题与不足', items: arr(raw['问题与不足'] || raw['问题与风险']) },
+        { key: 'plan', title: '明年计划', items: arr(raw['明年计划'] || raw['下阶段计划']) }
+      ],
+      categoryNotes,
+      insights
+    };
+  }
   return {
+    mode: 'weekly',
     title: str(raw['标题'] || raw.title) || '工作汇报',
     summary: str(raw['概述'] || raw.summary),
-    done: arr(raw['完成情况'] || raw.done),
-    progress: arr(raw['重点进展'] || raw.progress),
-    risks: arr(raw['问题与风险'] || raw.risks),
-    plan: arr(raw['下阶段计划'] || raw.plan)
+    sections: [
+      { key: 'done', title: '完成情况', items: arr(raw['完成情况']) },
+      { key: 'progress', title: '重点进展', items: arr(raw['重点进展']) },
+      { key: 'risks', title: '问题与风险', items: arr(raw['问题与风险']) },
+      { key: 'plan', title: '下阶段计划', items: arr(raw['下阶段计划']) }
+    ],
+    categoryNotes,
+    insights
   };
 }
 
@@ -292,16 +533,57 @@ function addChatMsg(role, text) {
 // ---- 初始任务数据文本 ----
 function buildInitialPrompt(d) {
   const lines = [];
-  lines.push('统计区间：' + (d.startVal || '全部') + ' ~ ' + (d.endVal || '全部'));
+  const isAnnual = d.mode === 'annual';
+
+  if (isAnnual) {
+    lines.push('年度：' + d.year + ' 年（' + d.startVal + ' ~ ' + d.endVal + '）');
+  } else {
+    lines.push('统计区间：' + (d.startVal || '全部') + ' ~ ' + (d.endVal || '全部'));
+  }
   lines.push('统计口径说明：待处理、处理中为「当前存量」（不局限于统计区间）；'
-    + '已完成为「统计区间内完成」的任务；已取消为「统计区间内取消」的任务。撰写时请按此口径表述。');
+    + '已完成/已取消为「统计区间内完成/取消」的任务。撰写时请按此口径表述。');
   lines.push('状态汇总：待处理' + d.counts.pending + '（当前存量），处理中' + d.counts.processing
     + '（当前存量），已完成' + d.counts.completed + '（区间内完成），已取消' + d.counts.cancelled
     + '（区间内取消）（共' + d.list.length + '项）');
+
+  if (isAnnual && d.annual) {
+    const a = d.annual;
+    lines.push('年度汇总：全年新增任务 ' + a.created + ' 项，全年完成 ' + a.completed + ' 项，全年取消 '
+      + a.cancelled + ' 项，当前进行中 ' + ((d.counts.pending || 0) + (d.counts.processing || 0))
+      + ' 项，平均处理时长 ' + (Math.round(a.avgHours * 10) / 10) + ' 小时，按时完成率 '
+      + (a.onTimeRate == null ? '-' : a.onTimeRate + '%'));
+  }
+
+  if (d.categoryStats && d.categoryStats.length) {
+    lines.push('');
+    lines.push('按任务分类统计（准确数字，请直接引用，不要重新计算）：');
+    d.categoryStats.forEach(s => {
+      lines.push('- ' + s.category + '：总数' + s.total + '，待处理' + s.pending + '，处理中' + s.processing
+        + '，已完成' + s.completed + '，已取消' + s.cancelled + '，完成率' + s.rate + '%');
+    });
+  }
+
+  if (d.priorityStats) {
+    lines.push('');
+    lines.push('优先级分布：P0 ' + d.priorityStats.P0 + ' 项，P1 ' + d.priorityStats.P1
+      + ' 项，P2 ' + d.priorityStats.P2 + ' 项，P3 ' + d.priorityStats.P3 + ' 项');
+  }
+
+  if (d.trend && d.trend.points && d.trend.points.length) {
+    lines.push('');
+    lines.push((d.trend.unit === 'month' ? '按月' : '按天') + '趋势（新增 / 完成）：');
+    d.trend.points.forEach(p => {
+      lines.push('- ' + p.label + '：新增' + p.created + '，完成' + p.completed);
+    });
+  }
+
   lines.push('');
-  lines.push('任务明细（含各阶段时间）：');
+  lines.push('任务明细（含分类、标签与各阶段时间）：');
   d.list.forEach(t => {
     let s = '- ' + t.id + ' ' + t.title + ' [' + (STATUS_LABELS[t.status] || t.status) + ']';
+    if (t.category) s += ' 分类:' + t.category;
+    if (t.priority) s += ' 优先级:' + t.priority;
+    if (t.tags && t.tags.length) s += ' 标签:' + t.tags.join('/');
     s += ' 来源:' + (t.source || '未指定');
     if (t.description) s += ' 描述:' + t.description;
     if (t.createdAt) s += ' 创建:' + fmtShort(t.createdAt);
@@ -394,12 +676,13 @@ async function generateInitial() {
   document.getElementById('chatSend').disabled = true;
 
   conversation = [
-    { role: 'system', content: REPORT_SYSTEM_PROMPT },
+    { role: 'system', content: systemPromptFor() },
     { role: 'user', content: buildInitialPrompt(payload) }
   ];
 
   const doc = document.getElementById('reportDoc');
-  doc.innerHTML = '<div class="loading"><div class="spinner"></div><span id="genHint">AI 正在分析任务数据并生成汇报…</span></div>';
+  doc.innerHTML = '<div class="loading"><div class="spinner"></div><span id="genHint">AI 正在分析任务数据并生成'
+    + (reportMode() === 'annual' ? '年度总结' : '汇报') + '…</span></div>';
 
   try {
     const { parsed, raw } = await callDeepSeek(conversation, (n) => {
@@ -407,7 +690,8 @@ async function generateInitial() {
       if (h) h.textContent = 'AI 正在生成中…（已接收 ' + n + ' 字）';
     });
     if (!parsed) {
-      doc.innerHTML = '<h1>AI 工作汇报</h1><div class="report-section"><p>'
+      doc.innerHTML = '<h1>' + (reportMode() === 'annual' ? '年度工作总结' : 'AI 工作汇报')
+        + '</h1><div class="report-section"><p>'
         + escHtml(raw).replace(/\n/g, '<br>') + '</p></div>';
       setExportEnabled(false);
       addChatMsg('ai', '本次输出不是结构化 JSON，已按纯文本展示。你可以继续提要求让 AI 重新整理。');
@@ -419,7 +703,7 @@ async function generateInitial() {
     }
   } catch (e) {
     doc.innerHTML = '<div class="report-section"><h2>生成失败</h2><p class="err-text">'
-      + escHtml(e.message || String(e)) + '</p><p style="font-size:13px;color:rgba(255,255,255,0.4)">'
+      + escHtml(e.message || String(e)) + '</p><p style="font-size:13px;color:var(--text-3)">'
       + '请检查：API Key 是否有效、账户余额是否充足、网络是否可访问 api.deepseek.com。</p></div>';
   } finally {
     busy = false;
@@ -546,6 +830,10 @@ async function exportWord() {
   const num = () => CN[idx++] || String(idx);
 
   const children = [];
+  const isAnnual = payload.mode === 'annual';
+  const rangeTextWord = isAnnual
+    ? ('年度：' + payload.year + ' 年（' + (payload.startVal || '') + ' ~ ' + (payload.endVal || '') + '）')
+    : ('统计区间：' + (payload.startVal || '全部') + ' ~ ' + (payload.endVal || '全部'));
 
   // ---------- 封面页 ----------
   children.push(new Paragraph({ spacing: { before: 2600 }, children: [] }));
@@ -555,7 +843,7 @@ async function exportWord() {
   }));
   children.push(new Paragraph({
     alignment: AlignmentType.CENTER, spacing: { after: 140 },
-    children: [txt('统计区间：' + (payload.startVal || '全部') + ' ~ ' + (payload.endVal || '全部'), { size: SZ_SUB, color: MUTED })]
+    children: [txt(rangeTextWord, { size: SZ_SUB, color: MUTED })]
   }));
   children.push(new Paragraph({
     alignment: AlignmentType.CENTER, spacing: { after: 140 },
@@ -619,12 +907,51 @@ async function exportWord() {
   }));
   children.push(new Paragraph({ spacing: { after: 120 }, children: [] }));
 
-  // 各内容章节
-  [['完成情况', d.done], ['重点进展', d.progress],
-   ['问题与风险', d.risks], ['下阶段计划', d.plan]].forEach(([title, items]) => {
-    if (!items || !items.length) return;
-    children.push(sectionHeading(num() + '、' + title));
-    items.forEach(it => children.push(bullet(it)));
+  // 年度汇总（年报）
+  if (isAnnual && payload.annual) {
+    const a = payload.annual;
+    children.push(bodyPara('年度汇总：全年新增任务 ' + a.created + ' 项，全年完成 ' + a.completed + ' 项，全年取消 '
+      + a.cancelled + ' 项，平均处理时长 ' + (Math.round(a.avgHours * 10) / 10) + ' 小时，按时完成率 '
+      + (a.onTimeRate == null ? '-' : a.onTimeRate + '%') + '。'));
+  }
+
+  // 分类统计表
+  const catStats = payload.categoryStats || [];
+  if (catStats.length) {
+    children.push(sectionHeading(num() + '、按分类统计'));
+    const CAT_COL_W = [2000, 1200, 1200, 1200, 1200, 1200, 1000];
+    const catRows = [
+      new TableRow({
+        tableHeader: true,
+        children: ['分类', '总数', '待处理', '处理中', '已完成', '已取消', '完成率'].map((h, i) =>
+          cell(h, { w: CAT_COL_W[i], bold: true, fill: NAVY, color: 'FFFFFF', align: AlignmentType.CENTER }))
+      })
+    ];
+    catStats.forEach((s, i) => {
+      const fill = i % 2 === 1 ? ZEBRA : undefined;
+      const vals = [s.category, String(s.total), String(s.pending), String(s.processing),
+                    String(s.completed), String(s.cancelled), s.rate + '%'];
+      catRows.push(new TableRow({
+        children: vals.map((v, j) =>
+          cell(v, { w: CAT_COL_W[j], fill, align: j === 0 ? AlignmentType.LEFT : AlignmentType.CENTER }))
+      }));
+    });
+    children.push(new Table({
+      width: { size: TABLE_W, type: WidthType.DXA },
+      columnWidths: CAT_COL_W,
+      rows: catRows
+    }));
+    children.push(new Paragraph({ spacing: { after: 120 }, children: [] }));
+    (d.categoryNotes || []).forEach(n => {
+      if (n.category || n.note) children.push(bullet((n.category || '') + '：' + (n.note || '')));
+    });
+  }
+
+  // 各内容章节（周报 / 年报各自的字段）
+  (d.sections || []).forEach(s => {
+    if (!s.items || !s.items.length) return;
+    children.push(sectionHeading(num() + '、' + s.title));
+    s.items.forEach(it => children.push(bullet(it)));
   });
 
   // ---------- 页眉 / 页脚 ----------
@@ -632,7 +959,7 @@ async function exportWord() {
     children: [new Paragraph({
       alignment: AlignmentType.RIGHT,
       border: { bottom: { style: BorderStyle.SINGLE, size: 4, color: 'D9D9D9', space: 4 } },
-      children: [txt('工作汇报', { size: 18, color: MUTED })]
+      children: [txt(isAnnual ? '年度工作总结' : '工作汇报', { size: 18, color: MUTED })]
     })]
   });
   const footer = new Footer({
@@ -659,7 +986,7 @@ async function exportWord() {
     }]
   });
   const blob = await Packer.toBlob(docx);
-  downloadBlob(blob, '工作汇报_' + fileStamp() + '.docx');
+  downloadBlob(blob, (isAnnual ? '年度工作总结_' : '工作汇报_') + fileStamp() + '.docx');
 }
 
 function wordToday() {
@@ -667,37 +994,66 @@ function wordToday() {
   return n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0');
 }
 
-// PPT 专业版导出（科技深色）
+// ============================================================
+//  PPT 模板（浅色商务 / 深色科技 / 暖色渐变）
+// ============================================================
+const PPT_THEMES = {
+  business: {
+    name: '浅色商务',
+    bg: 'FFFFFF', card: 'F4F6FB', border: 'DDE3F0',
+    title: '172033', body: '475467', muted: '98A2B3',
+    accent: '4F6BED', accentDark: 'FFFFFF',
+    status: ['4F6BED', 'E59A2F', '35A66F', '9AA4B2'],
+    chart: ['4F6BED', '35A66F', 'E59A2F', '9AA4B2'],
+    deco: ['4F6BED', '35A66F']
+  },
+  tech: {
+    name: '深色科技',
+    bg: '0B1020', card: '151C33', border: '1E2761',
+    title: 'FFFFFF', body: 'C7D2E5', muted: '8FA3C8',
+    accent: '02C39A', accentDark: '06251E',
+    status: ['CADCFC', 'E9A23B', '7BD88F', '8FA3C8'],
+    chart: ['CADCFC', '02C39A', 'E9A23B', '8FA3C8'],
+    deco: ['1E2761', '02C39A']
+  },
+  warm: {
+    name: '暖色渐变',
+    bg: 'FFF7EF', card: 'FFFFFF', border: 'F0DFCF',
+    title: '3D2B1F', body: '5C4A3D', muted: 'A08A7A',
+    accent: 'C2542B', accentDark: 'FFFFFF',
+    status: ['C2542B', 'E9A23B', '6A994E', 'B08968'],
+    chart: ['C2542B', 'E9A23B', '7A9E7E', 'B08968'],
+    deco: ['F6D8C0', 'F2E0B8']
+  }
+};
+
+// PPT 专业版导出（模板可选 · 多图表 · AI 洞察）
 // 依据 anthropics/skills@pptx 规范：
 //  · pres.layout 必须在 addSlide 之前设置（LAYOUT_16x9 = 10"×5.625"）
 //  · 十六进制颜色不带 #、不用 8 位（否则文件损坏）
 //  · 不复用同一个 options 对象（库会原地改写为 EMU）
 //  · 项目符号用 bullet:true（不写字面 •），breakLine 只设在非末项
 //  · 段落间距用 paraSpaceAfter，不要用 lineSpacing
-//  · 每页都要有视觉元素；标题 36pt±；不用装饰性色条/下划线
 async function exportPpt() {
   if (!reportData) return;
   const d = reportData;
-
-  const BG    = '0B1020';   // 深色背景
-  const CARD  = '151C33';   // 卡片底色
-  const NAVY  = '1E2761';   // 主色
-  const ICE   = 'CADCFC';   // 次色
-  const MINT  = '02C39A';   // 强调色
-  const WHITE = 'FFFFFF';
-  const BODY  = 'C7D2E5';
-  const MUTED = '8FA3C8';
-  const FONT  = '微软雅黑';
+  const themeId = (document.getElementById('pptTheme') || {}).value || 'business';
+  const T = PPT_THEMES[themeId] || PPT_THEMES.business;
+  const FONT = '微软雅黑';
+  const isAnnual = reportMode() === 'annual';
 
   const pptx = new window.PptxGenJS();
   pptx.layout = 'LAYOUT_16x9';       // 10" × 5.625"
 
   const c = payload.counts || {};
-  const total = payload.list.length || 1;
-  const rangeText = (payload.startVal || '全部') + ' ~ ' + (payload.endVal || '全部');
+  const total = (payload.list || []).length || 1;
+  const rangeText = isAnnual
+    ? ('年度：' + payload.year + ' 年（' + (payload.startVal || '') + ' ~ ' + (payload.endVal || '') + '）')
+    : ((payload.startVal || '全部') + ' ~ ' + (payload.endVal || '全部'));
 
-  // 统一的深色背景 + 视觉母题（薄荷色圆点），供各页复用
-  const paintBg = (s) => { s.background = { color: BG }; };
+  let pageNo = 0;
+  const paintBg = (s) => { s.background = { color: T.bg }; };
+  const newSlide = () => { pageNo++; const s = pptx.addSlide(); paintBg(s); return s; };
   const addDot = (s, x, y, size, color, transparency) => {
     s.addShape(pptx.ShapeType.ellipse, {
       x, y, w: size, h: size,
@@ -705,123 +1061,227 @@ async function exportPpt() {
       line: { color, width: 0 }
     });
   };
-  // 页码（手动绘制，避免依赖 slideNumber 选项）
-  const addPager = (s, n) => {
-    s.addText(String(n), { x: 9.2, y: 5.12, w: 0.5, h: 0.3, fontFace: FONT, fontSize: 10, color: MUTED, align: 'right', margin: 0 });
+  const addPager = (s) => {
+    s.addText(String(pageNo), { x: 9.2, y: 5.12, w: 0.5, h: 0.3, fontFace: FONT, fontSize: 10, color: T.muted, align: 'right', margin: 0 });
   };
-  // 内容页标题 + 编号圆点
   const addHeading = (s, num, text) => {
-    s.addShape(pptx.ShapeType.ellipse, { x: 0.5, y: 0.42, w: 0.42, h: 0.42, fill: { color: MINT }, line: { color: MINT, width: 0 } });
-    s.addText(String(num), { x: 0.5, y: 0.42, w: 0.42, h: 0.42, fontFace: FONT, fontSize: 14, bold: true, color: '06251E', align: 'center', valign: 'middle', margin: 0 });
-    s.addText(text, { x: 1.06, y: 0.36, w: 8.4, h: 0.56, fontFace: FONT, fontSize: 30, bold: true, color: WHITE, align: 'left', valign: 'middle', margin: 0 });
+    s.addShape(pptx.ShapeType.ellipse, { x: 0.5, y: 0.36, w: 0.42, h: 0.42, fill: { color: T.accent }, line: { color: T.accent, width: 0 } });
+    s.addText(String(num), { x: 0.5, y: 0.36, w: 0.42, h: 0.42, fontFace: FONT, fontSize: 14, bold: true, color: T.accentDark, align: 'center', valign: 'middle', margin: 0 });
+    s.addText(text, { x: 1.06, y: 0.3, w: 8.4, h: 0.56, fontFace: FONT, fontSize: 28, bold: true, color: T.title, align: 'left', valign: 'middle', margin: 0 });
+  };
+  const addInsight = (s, text) => {
+    if (!text) return;
+    s.addText('💡 ' + text, { x: 1.06, y: 0.92, w: 8.4, h: 0.34, fontFace: FONT, fontSize: 11, color: T.body, align: 'left', valign: 'middle', margin: 0 });
+  };
+  const addCard = (s, x, y, w, h) => {
+    s.addShape(pptx.ShapeType.roundRect, {
+      x, y, w, h, rectRadius: 0.1,
+      fill: { color: T.card }, line: { color: T.border, width: 1 }
+    });
   };
 
   // ---------- 1. 封面 ----------
-  const cover = pptx.addSlide();
-  paintBg(cover);
-  addDot(cover, 7.4, -1.1, 3.6, NAVY, 55);
-  addDot(cover, 8.6, 3.5, 2.4, MINT, 78);
-  addDot(cover, -1.0, 3.8, 2.8, NAVY, 62);
+  const cover = newSlide();
+  addDot(cover, 7.4, -1.1, 3.6, T.deco[0], 80);
+  addDot(cover, 8.6, 3.5, 2.4, T.deco[1], 84);
+  addDot(cover, -1.0, 3.8, 2.8, T.deco[0], 86);
   cover.addText(d.title, {
     x: 0.7, y: 1.86, w: 8.6, h: 1.2, fontFace: FONT, fontSize: 40, bold: true,
-    color: WHITE, align: 'center', valign: 'middle', margin: 0
+    color: T.title, align: 'center', valign: 'middle', margin: 0
   });
-  cover.addText('统计区间：' + rangeText, {
-    x: 0.7, y: 3.16, w: 8.6, h: 0.4, fontFace: FONT, fontSize: 14, color: ICE, align: 'center', margin: 0
+  cover.addText(rangeText, {
+    x: 0.7, y: 3.16, w: 8.6, h: 0.4, fontFace: FONT, fontSize: 14, color: T.body, align: 'center', margin: 0
   });
-  cover.addText('任务总数 ' + payload.list.length + ' 项　·　AI 自动生成', {
-    x: 0.7, y: 3.62, w: 8.6, h: 0.4, fontFace: FONT, fontSize: 12, color: MUTED, align: 'center', margin: 0
+  cover.addText('任务总数 ' + (payload.list || []).length + ' 项　·　AI 自动生成', {
+    x: 0.7, y: 3.62, w: 8.6, h: 0.4, fontFace: FONT, fontSize: 12, color: T.muted, align: 'center', margin: 0
   });
 
   // ---------- 2. 目录 ----------
   const agendaItems = [];
-  if (d.summary) agendaItems.push('概述');
-  agendaItems.push('数据汇总');
-  if (d.done && d.done.length) agendaItems.push('完成情况');
-  if (d.progress && d.progress.length) agendaItems.push('重点进展');
-  if (d.risks && d.risks.length) agendaItems.push('问题与风险');
-  if (d.plan && d.plan.length) agendaItems.push('下阶段计划');
+  if (d.summary) agendaItems.push(isAnnual ? '年度概述' : '概述');
+  agendaItems.push('数据总览');
+  agendaItems.push('状态分布');
+  agendaItems.push('分类分布');
+  agendaItems.push('趋势变化');
+  agendaItems.push('优先级分布');
+  (d.sections || []).forEach(sec => { if (sec.items && sec.items.length) agendaItems.push(sec.title); });
 
-  const agenda = pptx.addSlide();
-  paintBg(agenda);
-  addDot(agenda, 8.9, -0.9, 2.8, NAVY, 62);
-  agenda.addText('目录', { x: 0.5, y: 0.42, w: 9, h: 0.6, fontFace: FONT, fontSize: 30, bold: true, color: WHITE, margin: 0 });
+  const agenda = newSlide();
+  addDot(agenda, 8.9, -0.9, 2.8, T.deco[0], 82);
+  agenda.addText('目录', { x: 0.5, y: 0.42, w: 9, h: 0.6, fontFace: FONT, fontSize: 30, bold: true, color: T.title, margin: 0 });
+  const agCols = agendaItems.length > 6 ? 2 : 1;
+  const agPerCol = Math.ceil(agendaItems.length / agCols);
+  const agStep = Math.min(0.62, 3.6 / Math.max(1, agPerCol));
   agendaItems.forEach((label, i) => {
-    const y = 1.46 + i * 0.66;
-    agenda.addShape(pptx.ShapeType.ellipse, { x: 0.72, y: y, w: 0.34, h: 0.34, fill: { color: MINT, transparency: i === 0 ? 0 : 25 }, line: { color: MINT, width: 0 } });
-    agenda.addText(String(i + 1), { x: 0.72, y: y, w: 0.34, h: 0.34, fontFace: FONT, fontSize: 12, bold: true, color: '06251E', align: 'center', valign: 'middle', margin: 0 });
-    agenda.addText(label, { x: 1.26, y: y - 0.03, w: 7.6, h: 0.4, fontFace: FONT, fontSize: 16, color: BODY, valign: 'middle', margin: 0 });
+    const col = Math.floor(i / agPerCol);
+    const row = i % agPerCol;
+    const x0 = 0.72 + col * 4.5;
+    const y = 1.46 + row * agStep;
+    agenda.addShape(pptx.ShapeType.ellipse, { x: x0, y, w: 0.34, h: 0.34, fill: { color: T.accent, transparency: i === 0 ? 0 : 25 }, line: { color: T.accent, width: 0 } });
+    agenda.addText(String(i + 1), { x: x0, y, w: 0.34, h: 0.34, fontFace: FONT, fontSize: 12, bold: true, color: T.accentDark, align: 'center', valign: 'middle', margin: 0 });
+    agenda.addText(label, { x: x0 + 0.54, y: y - 0.03, w: 3.6, h: 0.4, fontFace: FONT, fontSize: 16, color: T.body, valign: 'middle', margin: 0 });
   });
-  addPager(agenda, 2);
+  addPager(agenda);
 
   // ---------- 3. 数据总览（大号数字） ----------
-  const stats = pptx.addSlide();
-  paintBg(stats);
-  stats.addText('数据总览', { x: 0.5, y: 0.42, w: 9, h: 0.6, fontFace: FONT, fontSize: 30, bold: true, color: WHITE, margin: 0 });
-  const cards = [
-    ['待处理', c.pending || 0, ICE],
-    ['处理中', c.processing || 0, MINT],
-    ['已完成', c.completed || 0, '7BD88F'],
-    ['已取消', c.cancelled || 0, MUTED]
-  ];
-  const cw = 2.1, gap = 0.2, cx0 = 0.5;
-  cards.forEach(([label, val, accent], i) => {
-    const x = cx0 + i * (cw + gap);
-    stats.addShape(pptx.ShapeType.roundRect, {
-      x, y: 1.62, w: cw, h: 2.15, rectRadius: 0.1,
-      fill: { color: CARD }, line: { color: NAVY, width: 1 }
-    });
+  const stats = newSlide();
+  stats.addText('数据总览', { x: 0.5, y: 0.42, w: 9, h: 0.6, fontFace: FONT, fontSize: 30, bold: true, color: T.title, margin: 0 });
+  let cards;
+  if (isAnnual && payload.annual) {
+    const a = payload.annual;
+    cards = [
+      ['年度新增', a.created, T.status[0], ''],
+      ['年度完成', a.completed, T.status[2], (a.created ? '完成率 ' + Math.round(a.completed / a.created * 100) + '%' : '')],
+      ['年度取消', a.cancelled, T.status[3], ''],
+      ['进行中', (c.pending || 0) + (c.processing || 0), T.status[1], '']
+    ];
+  } else {
+    cards = [
+      ['待处理', c.pending || 0, T.status[0], Math.round((c.pending || 0) / total * 100) + '%'],
+      ['处理中', c.processing || 0, T.status[1], Math.round((c.processing || 0) / total * 100) + '%'],
+      ['已完成', c.completed || 0, T.status[2], Math.round((c.completed || 0) / total * 100) + '%'],
+      ['已取消', c.cancelled || 0, T.status[3], Math.round((c.cancelled || 0) / total * 100) + '%']
+    ];
+  }
+  const cw = 2.1, cgap = 0.2, cx0 = 0.5;
+  cards.forEach(([label, val, accent, sub], i) => {
+    const x = cx0 + i * (cw + cgap);
+    addCard(stats, x, 1.62, cw, 2.15);
     stats.addText(String(val), {
       x, y: 1.9, w: cw, h: 1.05, fontFace: FONT, fontSize: 54, bold: true,
       color: accent, align: 'center', valign: 'middle', margin: 0
     });
     stats.addText(label, {
       x, y: 3.02, w: cw, h: 0.4, fontFace: FONT, fontSize: 13,
-      color: MUTED, align: 'center', margin: 0
+      color: T.muted, align: 'center', margin: 0
     });
-    stats.addText((Math.round((val / total) * 100)) + '%', {
+    if (sub) stats.addText(sub, {
       x, y: 3.4, w: cw, h: 0.32, fontFace: FONT, fontSize: 11,
-      color: MUTED, align: 'center', margin: 0
+      color: T.muted, align: 'center', margin: 0
     });
   });
-  addPager(stats, 3);
+  if (isAnnual && payload.annual) {
+    stats.addText(
+      '平均处理时长 ' + (Math.round(payload.annual.avgHours * 10) / 10) + ' 小时　·　按时完成率 '
+      + (payload.annual.onTimeRate == null ? '-' : payload.annual.onTimeRate + '%'),
+      { x: 0.5, y: 4.28, w: 9, h: 0.36, fontFace: FONT, fontSize: 13, color: T.body, align: 'center', margin: 0 }
+    );
+  }
+  addPager(stats);
 
-  // ---------- 4. 状态分布（原生图表 + 关键指标） ----------
-  const chartSlide = pptx.addSlide();
-  paintBg(chartSlide);
-  chartSlide.addText('状态分布', { x: 0.5, y: 0.42, w: 9, h: 0.6, fontFace: FONT, fontSize: 30, bold: true, color: WHITE, margin: 0 });
-  chartSlide.addChart(pptx.ChartType.doughnut, [{
+  // ---------- 4+ 图表页 ----------
+  let secNo = 1;
+
+  // 4. 状态分布（环形图）
+  const statusSlide = newSlide();
+  addHeading(statusSlide, secNo++, '状态分布');
+  addInsight(statusSlide, d.insights && d.insights.status);
+  statusSlide.addChart(pptx.ChartType.doughnut, [{
     name: '任务状态',
     labels: ['待处理', '处理中', '已完成', '已取消'],
     values: [c.pending || 0, c.processing || 0, c.completed || 0, c.cancelled || 0]
   }], {
     x: 0.5, y: 1.36, w: 5.1, h: 3.6,
-    chartColors: [ICE, MINT, '7BD88F', MUTED],
+    chartColors: T.status,
     holeSize: 55,
-    showLegend: true, legendPos: 'b', legendColor: BODY, legendFontFace: FONT, legendFontSize: 11,
+    showLegend: true, legendPos: 'b', legendColor: T.body, legendFontFace: FONT, legendFontSize: 11,
     showTitle: false,
-    showPercent: true, dataLabelColor: WHITE, dataLabelFontFace: FONT, dataLabelFontSize: 11,
-    border: { pt: 0, color: BG }
+    showPercent: true, dataLabelColor: T.title, dataLabelFontFace: FONT, dataLabelFontSize: 11,
+    border: { pt: 0, color: T.bg }
   });
   const doneRate = Math.round(((c.completed || 0) / total) * 100);
-  chartSlide.addShape(pptx.ShapeType.roundRect, {
-    x: 5.85, y: 1.5, w: 3.65, h: 1.5, rectRadius: 0.1,
-    fill: { color: CARD }, line: { color: NAVY, width: 1 }
-  });
-  chartSlide.addText('完成率', { x: 6.05, y: 1.66, w: 3.25, h: 0.35, fontFace: FONT, fontSize: 13, color: MUTED, margin: 0 });
-  chartSlide.addText(doneRate + '%', { x: 6.05, y: 2.02, w: 3.25, h: 0.82, fontFace: FONT, fontSize: 44, bold: true, color: MINT, margin: 0 });
-  chartSlide.addShape(pptx.ShapeType.roundRect, {
-    x: 5.85, y: 3.2, w: 3.65, h: 1.76, rectRadius: 0.1,
-    fill: { color: CARD }, line: { color: NAVY, width: 1 }
-  });
-  chartSlide.addText(
-    '共 ' + payload.list.length + ' 项任务\n已完成 ' + (c.completed || 0) + ' 项\n进行中 ' + ((c.processing || 0) + (c.pending || 0)) + ' 项',
-    { x: 6.05, y: 3.4, w: 3.25, h: 1.4, fontFace: FONT, fontSize: 13, color: BODY, lineSpacingMultiple: 1.35, margin: 0 }
+  addCard(statusSlide, 5.85, 1.5, 3.65, 1.5);
+  statusSlide.addText('完成率', { x: 6.05, y: 1.66, w: 3.25, h: 0.35, fontFace: FONT, fontSize: 13, color: T.muted, margin: 0 });
+  statusSlide.addText(doneRate + '%', { x: 6.05, y: 2.02, w: 3.25, h: 0.82, fontFace: FONT, fontSize: 44, bold: true, color: T.accent, margin: 0 });
+  addCard(statusSlide, 5.85, 3.2, 3.65, 1.76);
+  statusSlide.addText(
+    '共 ' + total + ' 项任务\n已完成 ' + (c.completed || 0) + ' 项\n进行中 ' + ((c.processing || 0) + (c.pending || 0)) + ' 项',
+    { x: 6.05, y: 3.4, w: 3.25, h: 1.4, fontFace: FONT, fontSize: 13, color: T.body, lineSpacingMultiple: 1.35, margin: 0 }
   );
-  addPager(chartSlide, 4);
+  addPager(statusSlide);
 
-  // ---------- 5. 内容页 ----------
-  // 依据条目数量自动选择字号，避免文字溢出
+  // 5. 分类分布（条形图）
+  const catSlide = newSlide();
+  addHeading(catSlide, secNo++, '分类分布');
+  addInsight(catSlide, d.insights && d.insights.category);
+  const catStats = payload.categoryStats || [];
+  if (catStats.length) {
+    const topCatList = catStats.slice(0, 8);
+    catSlide.addChart(pptx.ChartType.bar, [{
+      name: '任务数',
+      labels: topCatList.map(x => x.category),
+      values: topCatList.map(x => x.total)
+    }], {
+      x: 0.5, y: 1.32, w: 6.6, h: 3.7,
+      barDir: 'bar',
+      chartColors: [T.accent],
+      showLegend: false,
+      showValue: true,
+      dataLabelColor: T.title, dataLabelFontFace: FONT, dataLabelFontSize: 10,
+      catAxisLabelColor: T.body, catAxisLabelFontFace: FONT, catAxisLabelFontSize: 10,
+      valAxisLabelColor: T.muted, valAxisLabelFontFace: FONT, valAxisLabelFontSize: 9,
+      border: { pt: 0, color: T.bg }
+    });
+    addCard(catSlide, 7.3, 1.5, 2.2, 1.5);
+    catSlide.addText('分类数', { x: 7.45, y: 1.64, w: 1.9, h: 0.3, fontFace: FONT, fontSize: 12, color: T.muted, margin: 0 });
+    catSlide.addText(String(catStats.length), { x: 7.45, y: 1.94, w: 1.9, h: 0.7, fontFace: FONT, fontSize: 32, bold: true, color: T.accent, margin: 0 });
+    addCard(catSlide, 7.3, 3.2, 2.2, 1.76);
+    const topCat = catStats[0];
+    catSlide.addText('TOP1\n' + topCat.category + '\n' + topCat.total + ' 项 · 完成率 ' + topCat.rate + '%',
+      { x: 7.45, y: 3.34, w: 1.9, h: 1.5, fontFace: FONT, fontSize: 11, color: T.body, lineSpacingMultiple: 1.3, margin: 0 });
+  } else {
+    catSlide.addText('暂无分类数据', { x: 0.5, y: 2.4, w: 9, h: 0.5, fontFace: FONT, fontSize: 16, color: T.muted, align: 'center', margin: 0 });
+  }
+  addPager(catSlide);
+
+  // 6. 趋势变化（折线图）
+  const trSlide = newSlide();
+  addHeading(trSlide, secNo++, '趋势变化');
+  addInsight(trSlide, d.insights && d.insights.trend);
+  const tr = payload.trend || { unit: 'day', points: [] };
+  const trPts = tr.points || [];
+  if (trPts.length) {
+    trSlide.addChart(pptx.ChartType.line, [
+      { name: '新增', labels: trPts.map(p => p.label), values: trPts.map(p => p.created) },
+      { name: '完成', labels: trPts.map(p => p.label), values: trPts.map(p => p.completed) }
+    ], {
+      x: 0.5, y: 1.32, w: 9, h: 3.7,
+      chartColors: [T.chart[0], T.chart[1]],
+      showLegend: true, legendPos: 'b', legendColor: T.body, legendFontFace: FONT, legendFontSize: 11,
+      showTitle: false,
+      catAxisLabelColor: T.body, catAxisLabelFontFace: FONT, catAxisLabelFontSize: 9,
+      valAxisLabelColor: T.muted, valAxisLabelFontFace: FONT, valAxisLabelFontSize: 9,
+      border: { pt: 0, color: T.bg }
+    });
+  } else {
+    trSlide.addText('暂无趋势数据', { x: 0.5, y: 2.4, w: 9, h: 0.5, fontFace: FONT, fontSize: 16, color: T.muted, align: 'center', margin: 0 });
+  }
+  addPager(trSlide);
+
+  // 7. 优先级分布（环形图）
+  const priSlide = newSlide();
+  addHeading(priSlide, secNo++, '优先级分布');
+  addInsight(priSlide, d.insights && d.insights.priority);
+  const ps = payload.priorityStats || { P0: 0, P1: 0, P2: 0, P3: 0 };
+  priSlide.addChart(pptx.ChartType.doughnut, [{
+    name: '优先级',
+    labels: ['P0 紧急', 'P1 高', 'P2 中', 'P3 低'],
+    values: [ps.P0 || 0, ps.P1 || 0, ps.P2 || 0, ps.P3 || 0]
+  }], {
+    x: 0.5, y: 1.36, w: 5.1, h: 3.6,
+    chartColors: T.chart,
+    holeSize: 55,
+    showLegend: true, legendPos: 'b', legendColor: T.body, legendFontFace: FONT, legendFontSize: 11,
+    showTitle: false,
+    showPercent: true, dataLabelColor: T.title, dataLabelFontFace: FONT, dataLabelFontSize: 11,
+    border: { pt: 0, color: T.bg }
+  });
+  addCard(priSlide, 5.85, 1.5, 3.65, 1.5);
+  priSlide.addText('高优先级（P0 + P1）', { x: 6.05, y: 1.66, w: 3.25, h: 0.35, fontFace: FONT, fontSize: 13, color: T.muted, margin: 0 });
+  priSlide.addText(String((ps.P0 || 0) + (ps.P1 || 0)), { x: 6.05, y: 2.02, w: 3.25, h: 0.82, fontFace: FONT, fontSize: 44, bold: true, color: T.accent, margin: 0 });
+  addPager(priSlide);
+
+  // ---------- 内容页 ----------
   const fitFont = (items) => {
     const chars = (items || []).reduce((n, s) => n + String(s).length, 0);
     if (chars > 420) return 11;
@@ -829,82 +1289,60 @@ async function exportPpt() {
     if (chars > 190) return 13;
     return 15;
   };
-  // bullet 数组：breakLine 只设在非末项
   const bulletRuns = (items) => items.map((t, i) => ({
     text: String(t),
     options: { bullet: true, breakLine: i < items.length - 1 }
   }));
 
-  let secNo = 1;
   const contentSlide = (label, items, mode) => {
-    const s = pptx.addSlide();
-    paintBg(s);
-    addDot(s, 8.95, 4.6, 2.2, NAVY, 68);
-    addHeading(s, secNo, label);
-    addPager(s, 4 + secNo);
-    secNo++;
+    const s = newSlide();
+    addDot(s, 8.95, 4.6, 2.2, T.deco[0], 86);
+    addHeading(s, secNo++, label);
+    addPager(s);
 
     if (mode === 'text') {
-      s.addShape(pptx.ShapeType.roundRect, {
-        x: 0.5, y: 1.2, w: 9, h: 4.0, rectRadius: 0.1,
-        fill: { color: CARD }, line: { color: NAVY, width: 1 }
-      });
+      addCard(s, 0.5, 1.2, 9, 4.0);
       s.addText(items, {
         x: 0.85, y: 1.48, w: 8.3, h: 3.5, fontFace: FONT, fontSize: 15,
-        color: BODY, lineSpacingMultiple: 1.5, valign: 'top', margin: 0
+        color: T.body, lineSpacingMultiple: 1.5, valign: 'top', margin: 0
       });
     } else if (mode === 'steps') {
-      // 编号步骤式：视觉母题复用
       items.forEach((t, i) => {
         const y = 1.24 + i * 0.68;
-        s.addShape(pptx.ShapeType.ellipse, { x: 0.72, y: y, w: 0.36, h: 0.36, fill: { color: MINT }, line: { color: MINT, width: 0 } });
-        s.addText(String(i + 1), { x: 0.72, y: y, w: 0.36, h: 0.36, fontFace: FONT, fontSize: 12, bold: true, color: '06251E', align: 'center', valign: 'middle', margin: 0 });
-        s.addShape(pptx.ShapeType.roundRect, {
-          x: 1.26, y: y - 0.06, w: 8.24, h: 0.6, rectRadius: 0.06,
-          fill: { color: CARD }, line: { color: NAVY, width: 1 }
-        });
-        s.addText(String(t), { x: 1.48, y: y - 0.06, w: 7.86, h: 0.6, fontFace: FONT, fontSize: 12, color: BODY, valign: 'middle', margin: 0 });
+        s.addShape(pptx.ShapeType.ellipse, { x: 0.72, y: y, w: 0.36, h: 0.36, fill: { color: T.accent }, line: { color: T.accent, width: 0 } });
+        s.addText(String(i + 1), { x: 0.72, y: y, w: 0.36, h: 0.36, fontFace: FONT, fontSize: 12, bold: true, color: T.accentDark, align: 'center', valign: 'middle', margin: 0 });
+        addCard(s, 1.26, y - 0.06, 8.24, 0.6);
+        s.addText(String(t), { x: 1.48, y: y - 0.06, w: 7.86, h: 0.6, fontFace: FONT, fontSize: 12, color: T.body, valign: 'middle', margin: 0 });
       });
     } else {
-      // 要点卡片式
-      s.addShape(pptx.ShapeType.roundRect, {
-        x: 0.5, y: 1.2, w: 9, h: 4.0, rectRadius: 0.1,
-        fill: { color: CARD }, line: { color: NAVY, width: 1 }
-      });
+      addCard(s, 0.5, 1.2, 9, 4.0);
       const fs = fitFont(items);
       s.addText(bulletRuns(items), {
         x: 0.85, y: 1.46, w: 8.3, h: 3.55, fontFace: FONT, fontSize: fs,
-        color: BODY, paraSpaceAfter: 10, valign: 'top', margin: 0
+        color: T.body, paraSpaceAfter: 10, valign: 'top', margin: 0
       });
     }
   };
 
-  if (d.summary) contentSlide('概述', d.summary, 'text');
-  contentSlide('数据汇总', [
-    '待处理 ' + (c.pending || 0) + ' 项',
-    '处理中 ' + (c.processing || 0) + ' 项',
-    '已完成 ' + (c.completed || 0) + ' 项',
-    '已取消 ' + (c.cancelled || 0) + ' 项'
-  ], 'list');
-  if (d.done && d.done.length) contentSlide('完成情况', d.done, 'list');
-  if (d.progress && d.progress.length) contentSlide('重点进展', d.progress, 'list');
-  if (d.risks && d.risks.length) contentSlide('问题与风险', d.risks, 'list');
-  if (d.plan && d.plan.length) contentSlide('下阶段计划', d.plan, 'steps');
+  if (d.summary) contentSlide(isAnnual ? '年度概述' : '概述', d.summary, 'text');
+  (d.sections || []).forEach(sec => {
+    if (!sec.items || !sec.items.length) return;
+    contentSlide(sec.title, sec.items, sec.key === 'plan' ? 'steps' : 'list');
+  });
 
-  // ---------- 6. 结束页 ----------
-  const end = pptx.addSlide();
-  paintBg(end);
-  addDot(end, 7.2, -1.2, 3.8, NAVY, 55);
-  addDot(end, -0.9, 3.4, 2.6, MINT, 78);
+  // ---------- 结束页 ----------
+  const end = newSlide();
+  addDot(end, 7.2, -1.2, 3.8, T.deco[0], 82);
+  addDot(end, -0.9, 3.4, 2.6, T.deco[1], 86);
   end.addText('汇报完毕', {
     x: 0.7, y: 2.1, w: 8.6, h: 0.9, fontFace: FONT, fontSize: 34, bold: true,
-    color: WHITE, align: 'center', valign: 'middle', margin: 0
+    color: T.title, align: 'center', valign: 'middle', margin: 0
   });
-  end.addText(rangeText + '　·　共 ' + payload.list.length + ' 项任务', {
-    x: 0.7, y: 3.14, w: 8.6, h: 0.4, fontFace: FONT, fontSize: 12, color: MUTED, align: 'center', margin: 0
+  end.addText(rangeText + '　·　共 ' + total + ' 项任务', {
+    x: 0.7, y: 3.14, w: 8.6, h: 0.4, fontFace: FONT, fontSize: 12, color: T.muted, align: 'center', margin: 0
   });
 
-  await pptx.writeFile({ fileName: '工作汇报_' + fileStamp() + '.pptx' });
+  await pptx.writeFile({ fileName: (isAnnual ? '年度工作总结_' : '工作汇报_') + fileStamp() + '.pptx' });
 }
 
 async function exportPdf() {
@@ -917,14 +1355,11 @@ async function exportPdf() {
     const canvas = await window.html2canvas(el, {
       backgroundColor: '#ffffff', scale: 2, useCORS: true,
       onclone: (cd) => {
+        // PDF 始终输出浅色纸面：在克隆文档里强制浅色主题
+        cd.documentElement.setAttribute('data-theme', 'light');
         const c = cd.getElementById('reportDoc');
         if (!c) return;
-        c.style.background = '#ffffff'; c.style.border = 'none'; c.style.color = '#000000';
-        c.querySelectorAll('h1').forEach(h => {
-          h.style.webkitTextFillColor = '#1a1a3e'; h.style.color = '#1a1a3e'; h.style.background = 'none';
-        });
-        c.querySelectorAll('h2').forEach(h => { h.style.color = '#333366'; });
-        c.querySelectorAll('p, li').forEach(p => { p.style.color = '#000000'; });
+        c.style.background = '#ffffff'; c.style.border = 'none'; c.style.boxShadow = 'none';
       }
     });
     const { jsPDF } = window.jspdf;
@@ -942,7 +1377,7 @@ async function exportPdf() {
       pdf.addImage(img, 'JPEG', 0, pos, pw, imgH);
       left -= ph;
     }
-    pdf.save('工作汇报_' + fileStamp() + '.pdf');
+    pdf.save((reportMode() === 'annual' ? '年度工作总结_' : '工作汇报_') + fileStamp() + '.pdf');
   } catch (e) {
     alert('PDF 生成失败：' + e.message);
   } finally {
@@ -958,28 +1393,79 @@ function exportPrint() {
 // ============================================================
 //  初始化
 // ============================================================
+function updateRangeInfo() {
+  const el = document.getElementById('rangeInfo');
+  if (!payload || !el) return;
+  if (reportMode() === 'annual') {
+    el.textContent = '年度：' + payload.year + ' 年（' + payload.startVal + ' ~ ' + payload.endVal + '）　共 '
+      + payload.list.length + ' 项任务';
+  } else {
+    el.textContent = '统计区间：' + (payload.startVal || '全部') + ' ~ ' + (payload.endVal || '全部')
+      + '　共 ' + payload.list.length + ' 项任务';
+  }
+}
+
+// 年报：切换到指定年份的数据（allYearData 由 payload.yearData 提供）
+function switchYear(year) {
+  if (!allYearData || !allYearData[String(year)]) return false;
+  const meta = { uid: payload.uid, mode: 'annual', years: payload.years };
+  payload = Object.assign(meta, allYearData[String(year)], { year: Number(year) });
+  updateRangeInfo();
+  return true;
+}
+
 function init() {
+  // 主题与主界面一致：读 localStorage.kanban_theme
+  try {
+    const t = localStorage.getItem('kanban_theme');
+    document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+  } catch (e) {
+    document.documentElement.setAttribute('data-theme', 'light');
+  }
+
   // 读取任务数据
   try {
     const raw = localStorage.getItem(PAYLOAD_KEY);
     payload = raw ? JSON.parse(raw) : null;
   } catch (e) { payload = null; }
 
+  // 年报：展开所选年份的数据
+  if (payload && payload.mode === 'annual' && payload.yearData) {
+    allYearData = payload.yearData;
+    const years = (payload.years || Object.keys(allYearData).map(Number)).slice().sort((a, b) => b - a);
+    const y0 = allYearData[String(payload.year)] ? Number(payload.year) : years[0];
+    payload = Object.assign(
+      { uid: payload.uid, mode: 'annual', years: years },
+      allYearData[String(y0)],
+      { year: Number(y0) }
+    );
+  }
+
+  const doc = document.getElementById('reportDoc');
+
+  // 年报：标题 + 年份选择器
+  if (payload && reportMode() === 'annual') {
+    const titleEl = document.getElementById('reportTitle');
+    if (titleEl) titleEl.textContent = '📄 AI 年终总结';
+    const ySel = document.getElementById('yearSel');
+    if (ySel) {
+      ySel.style.display = '';
+      ySel.innerHTML = (payload.years || []).map(y => '<option value="' + y + '">' + y + ' 年</option>').join('');
+      ySel.value = String(payload.year);
+    }
+  }
+
   if (!payload || !payload.list || payload.list.length === 0) {
-    document.getElementById('reportDoc').innerHTML =
-      '<div class="placeholder">未读取到任务数据。<br>请返回看板，在统计面板点击「✨ AI 整理汇报」重新进入。</div>';
+    doc.innerHTML = '<div class="placeholder">未读取到任务数据。<br>请返回看板，在统计面板点击「✨ AI 任务周报 / 🏆 AI 年终总结」重新进入。</div>';
     document.getElementById('chatSend').disabled = true;
     document.getElementById('regenBtn').disabled = true;
     return;
   }
 
-  document.getElementById('rangeInfo').textContent =
-    '统计区间：' + (payload.startVal || '全部') + ' ~ ' + (payload.endVal || '全部')
-    + '　共 ' + payload.list.length + ' 项任务';
+  updateRangeInfo();
 
   if (!getAiKey()) {
-    document.getElementById('reportDoc').innerHTML =
-      '<div class="placeholder">未配置 DeepSeek API Key。<br>请返回看板，在右上角「⚙️ AI 设置」中配置后再来。</div>';
+    doc.innerHTML = '<div class="placeholder">未配置 DeepSeek API Key。<br>请返回看板，在右上角「⚙️ AI 设置」中配置后再来。</div>';
     document.getElementById('chatSend').disabled = true;
     return;
   }
@@ -998,6 +1484,20 @@ function init() {
     if (window.opener) window.close();
     else location.href = './index.html';
   });
+
+  // 年份切换（仅年报）
+  const ySel = document.getElementById('yearSel');
+  if (ySel && reportMode() === 'annual') {
+    ySel.addEventListener('change', () => {
+      if (busy) { ySel.value = String(payload.year); return; }
+      if (!switchYear(ySel.value)) { ySel.value = String(payload.year); return; }
+      reportData = null; conversation = [];
+      document.getElementById('chatLog').innerHTML = '';
+      setExportEnabled(false);
+      updateRangeInfo();
+      generateInitial();
+    });
+  }
 
   generateInitial();
 }
