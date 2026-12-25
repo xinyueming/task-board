@@ -234,10 +234,17 @@ button, input, select, textarea { font-family: inherit; font-size: inherit; }
   background: var(--surface); color: var(--text-2); font-size: 12.5px; font-weight: 500;
   cursor: pointer; transition: all var(--t);
 }
-.btn-export:hover:not(:disabled) { background: var(--hover); color: var(--text); }
+.btn-export:not(.btn-ppt):hover:not(:disabled) { background: var(--hover); color: var(--text); }
 .btn-export:disabled { opacity: 0.4; cursor: not-allowed; }
-.btn-ppt { background: var(--primary); border-color: var(--primary); color: var(--on-primary); font-weight: 600; }
-.btn-ppt:hover:not(:disabled) { filter: brightness(1.06); color: var(--on-primary); }
+.btn-export:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+/* 主按钮式导出按钮：任何状态都保持主色底 + 反白字，避免 hover/focus 时被通用规则冲成浅底白字 */
+.btn-export.btn-ppt,
+.btn-export.btn-ppt:hover:not(:disabled),
+.btn-export.btn-ppt:focus:not(:disabled),
+.btn-export.btn-ppt:active:not(:disabled) {
+  background: var(--primary); border-color: var(--primary); color: var(--on-primary); font-weight: 600;
+}
+.btn-export.btn-ppt:hover:not(:disabled) { filter: brightness(1.06); }
 .select-ctl {
   height: 32px; padding: 0 8px; border: 1px solid var(--field-bd); border-radius: var(--r-ctl);
   background: var(--field); color: var(--text-2); font-size: 12.5px; cursor: pointer;
